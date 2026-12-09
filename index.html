@@ -1,39 +1,61 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PARTIU JEIF · IF Baiano Alagoinhas</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PARTIU JEIF · IF Baiano Alagoinhas</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="symbol">🏐</span><span>PARTIU JEIF<small>IF BAIANO · ALAGOINHAS</small></span></div>
-    <button class="close" id="closeMenu" aria-label="Fechar menu">✕</button>
-    <div class="label">ÁREA DO ATLETA</div>
-    <nav id="nav">
-      <a data-page="geral" class="active">Visão geral</a>
-      <a data-page="treinos">Meus treinos</a>
-      <a data-page="desempenho">Desempenho</a>
-      <a data-page="frequencia">Frequência</a>
-      <a data-page="videoaulas">Videoaulas</a>
-      <a data-page="avisos">Avisos</a>
-      <a data-page="perfil">Meu perfil</a>
-    </nav>
-    <div class="team">Um campus.<br><b>Uma equipe.</b></div>
-  </aside>
-  <div class="workspace">
-    <header class="topbar">
-      <button class="menu" id="openMenu" aria-label="Abrir menu">☰</button>
-      <span>Área do atleta / <strong id="crumb">Visão geral</strong></span>
-      <span class="campus">Campus Alagoinhas</span>
-    </header>
-    <main id="main"></main>
-    <footer><span>IF Baiano · Campus Alagoinhas</span><span>Esporte que conecta. Evolução que inspira.</span></footer>
+
+  <!-- TELA DE LOGIN -->
+  <div id="loginScreen" class="login-wrap">
+    <form id="loginForm" class="card login-card">
+      <div class="eyebrow">IF BAIANO · CAMPUS ALAGOINHAS</div>
+      <h1>🏐 PARTIU JEIF</h1>
+      <p>Entre com suas credenciais para acessar o sistema.</p>
+
+      <input type="text" id="loginUser" placeholder="Matrícula ou usuário" required>
+      <input type="password" id="loginPass" placeholder="Senha" required>
+      <button type="submit" class="btn-primary">Entrar</button>
+
+      <p id="loginErro" class="absent" style="display:none; margin-top:10px;">Usuário ou senha inválidos.</p>
+
+      <div class="demo-box">
+        <strong>Contas de demonstração:</strong><br>
+        <span><b>Admin:</b> usuário <code>admin</code> · senha <code>admin123</code></span><br>
+        <span><b>Atleta:</b> matrícula <code>2026001</code> · senha <code>123</code></span>
+      </div>
+    </form>
   </div>
-</div>
-<script src="script.js"></script>
-</body>
-</html>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div class="app" id="appContainer" style="display:none">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="symbol">🏐</span>
+        <div>
+          PARTIU JEIF
+          <small>IF BAIANO · ALAGOINHAS</small>
+        </div>
+        <button class="close" id="closeMenu" aria-label="Fechar menu">✕</button>
+      </div>
+
+      <div class="label" id="roleBadge">ÁREA DO ATLETA</div>
+
+      <nav id="nav">
+        <a data-page="geral" class="active">Visão geral</a>
+        <a data-page="treinos">Meus treinos</a>
+        <a data-page="desempenho">Desempenho</a>
+        <a data-page="frequencia">Frequência</a>
+        <a data-page="videoaulas">Videoaulas</a>
+        <a data-page="avisos">Avisos</a>
+        <a data-page="perfil">Meu perfil</a>
+        <a id="logoutBtn" class="logout-link">Sair</a>
+      </nav>
+
+      <div class="team">
+        <strong>Um campus.</strong><br>
+        Uma equipe.
+      </div>
+    </aside>
