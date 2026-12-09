@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'partiu_jeif_db_v1';
+const STORAGE_KEY = 'partiu_jeif_db_v2';
 
 const dadosIniciais = {
   treinos: [
@@ -28,9 +28,25 @@ const dadosIniciais = {
   }
 };
 
-let dados = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(dadosIniciais);
+function clonar(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function carregarDados() {
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEY);
+    return salvo ? JSON.parse(salvo) : clonar(dadosIniciais);
+  } catch (e) {
+    return clonar(dadosIniciais);
+  }
+}
+
+let dados = carregarDados();
+
 function salvarDados() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+  } catch (e) {}
 }
 
 const usuarios = [
@@ -38,7 +54,11 @@ const usuarios = [
   { user: '2026001', pass: '123', role: 'user', nome: 'Atleta Exemplo' }
 ];
 
-let usuarioAtual = JSON.parse(sessionStorage.getItem('partiu_jeif_session')) || null;
+let usuarioAtual = null;
+try {
+  const sessao = sessionStorage.getItem('partiu_jeif_session');
+  if (sessao) usuarioAtual = JSON.parse(sessao);
+} catch (e) {}
 
 const titulos = {
   geral: 'Visão geral',
@@ -55,7 +75,7 @@ const busca = (id) => `<input type="search" id="${id}" placeholder="Pesquisar…
 const isAdmin = () => usuarioAtual && usuarioAtual.role === 'admin';
 
 function presenca() {
-  if (!dados.frequencia.length) return 0;
+  if (!dados.frequencia || !dados.frequencia.length) return 0;
   const ok = dados.frequencia.filter(f => f.status !== 'absent').length;
   return Math.round((ok / dados.frequencia.length) * 100);
 }
@@ -195,7 +215,7 @@ const paginas = {
         <p><strong>Permissão:</strong> Administrador (Coordenação de Esportes)</p>
         <p><strong>Campus:</strong> IF Baiano · Campus Alagoinhas</p>
         <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
-        <button id="resetDemoBtn" class="btn-danger">Restaurar Dados Originais da Demo</button>
+        <button type="button" id="resetDemoBtn" class="btn-danger">Restaurar Dados Originais da Demo</button>
       `);
     }
     return card(`
@@ -223,14 +243,14 @@ const listas = {
     ${t.autor && t.autor !== 'Coordenação' ? `<span class="tag tag-ok">Enviado por ${t.autor}</span>` : ''}
     <h3>${t.titulo}</h3>
     <p>${t.data}<br>${t.local}</p>
-    ${isAdmin() ? `<button class="btn-danger" onclick="removerItem('treinos', ${t.id})">Excluir</button>` : ''}
+    ${isAdmin() ? `<button type="button" class="btn-danger" onclick="removerItem('treinos', ${t.id})">Excluir</button>` : ''}
   `),
 
   avisos: a => card(`
     <span class="tag">${a.categoria}</span>
     <h3>${a.titulo}</h3>
     <p>${a.texto}</p>
-    ${isAdmin() ? `<button class="btn-danger" onclick="removerItem('avisos', ${a.id})">Excluir</button>` : ''}
+    ${isAdmin() ? `<button type="button" class="btn-danger" onclick="removerItem('avisos', ${a.id})">Excluir</button>` : ''}
   `),
 
   videoaulas: v => card(`
@@ -240,8 +260,8 @@ const listas = {
     <p>Duração: ${v.duracao}</p>
     <div class="card-actions">
       <a href="${v.link}" target="_blank" rel="noopener" class="btn-sm" onclick="marcarAssistida(${v.id}, true)">Assistir ▶</a>
-      <button class="btn-sm btn-outline" onclick="alternarAssistida(${v.id})">${v.assistida ? 'Desmarcar' : 'Marcar vista'}</button>
-      ${isAdmin() ? `<button class="btn-danger" onclick="removerItem('videoaulas', ${v.id})">Excluir</button>` : ''}
+      <button type="button" class="btn-sm btn-outline" onclick="alternarAssistida(${v.id})">${v.assistida ? 'Desmarcar' : 'Marcar vista'}</button>
+      ${isAdmin() ? `<button type="button" class="btn-danger" onclick="removerItem('videoaulas', ${v.id})">Excluir</button>` : ''}
     </div>
   `)
 };
@@ -359,8 +379,8 @@ function conectarEventosPagina(pagina) {
   if (pagina === 'perfil') {
     if (isAdmin()) {
       document.getElementById('resetDemoBtn').addEventListener('click', () => {
-        localStorage.removeItem(STORAGE_KEY);
-        dados = structuredClone(dadosIniciais);
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        dados = clonar(dadosIniciais);
         alert('Dados restaurados para o padrão inicial!');
         abrir('geral');
       });
@@ -391,7 +411,9 @@ function abrir(pagina) {
 
 function iniciarSessao(userObj) {
   usuarioAtual = userObj;
-  sessionStorage.setItem('partiu_jeif_session', JSON.stringify(userObj));
+  try {
+    sessionStorage.setItem('partiu_jeif_session', JSON.stringify(userObj));
+  } catch (e) {}
 
   document.getElementById('roleBadge').textContent = isAdmin() ? 'ÁREA DO ADMIN' : 'ÁREA DO ATLETA';
   document.getElementById('roleCrumb').textContent = isAdmin() ? 'Administração' : 'Área do atleta';
@@ -402,24 +424,25 @@ function iniciarSessao(userObj) {
   abrir('geral');
 }
 
-document.getElementById('loginForm').addEventListener('submit', e => {
-  e.preventDefault();
+window.fazerLogin = function(e) {
+  if (e) e.preventDefault();
   const u = document.getElementById('loginUser').value.trim();
   const p = document.getElementById('loginPass').value.trim();
   const encontrado = usuarios.find(acc => acc.user === u && acc.pass === p);
 
   if (encontrado) {
     document.getElementById('loginErro').style.display = 'none';
-    e.target.reset();
+    document.getElementById('loginForm').reset();
     iniciarSessao(encontrado);
   } else {
     document.getElementById('loginErro').style.display = 'block';
   }
-});
+  return false;
+};
 
 document.getElementById('logoutBtn').addEventListener('click', () => {
   usuarioAtual = null;
-  sessionStorage.removeItem('partiu_jeif_session');
+  try { sessionStorage.removeItem('partiu_jeif_session'); } catch (e) {}
   document.getElementById('appContainer').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
 });
@@ -431,4 +454,3 @@ document.getElementById('closeMenu').onclick = () => document.getElementById('si
 if (usuarioAtual) {
   iniciarSessao(usuarioAtual);
 }
-
