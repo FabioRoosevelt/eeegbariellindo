@@ -1,5 +1,89 @@
-const STORAGE_KEY = 'partiu_jeif_db_v3';
-const SESSION_KEY = 'partiu_jeif_session_v3';
+const STORAGE_KEY = 'partiu_jeif_db_v4';
+const SESSION_KEY = 'partiu_jeif_session_v4';
+
+const MODALIDADES_POSICOES = {
+  'Vôlei / Vôlei de Praia': [
+    'Vôlei · Levantador',
+    'Vôlei · Ponteiro',
+    'Vôlei · Oposto',
+    'Vôlei · Central',
+    'Vôlei · Líbero',
+    'Vôlei de Praia · Dupla'
+  ],
+  'Futsal / Futebol': [
+    'Futsal · Goleiro',
+    'Futsal · Fixo',
+    'Futsal · Ala Direita',
+    'Futsal · Ala Esquerda',
+    'Futsal · Pivô',
+    'Futebol · Zagueiro / Lateral',
+    'Futebol · Meio-campista',
+    'Futebol · Atacante'
+  ],
+  'Basquete': [
+    'Basquete · Armador (PG)',
+    'Basquete · Ala-Armador (SG)',
+    'Basquete · Ala (SF)',
+    'Basquete · Ala-Pivô (PF)',
+    'Basquete · Pivô (C)',
+    'Basquete 3x3'
+  ],
+  'Handebol': [
+    'Handebol · Goleiro',
+    'Handebol · Armador Central',
+    'Handebol · Armador Lateral',
+    'Handebol · Ponta',
+    'Handebol · Pivô'
+  ],
+  'Atletismo': [
+    'Atletismo · Corrida de Velocidade',
+    'Atletismo · Meio-Fundo / Fundo',
+    'Atletismo · Revezamento',
+    'Atletismo · Saltos',
+    'Atletismo · Arremessos / Lançamentos'
+  ],
+  'Esportes de Raquete': [
+    'Tênis de Mesa · Individual / Duplas'
+  ],
+  'Individuais': [
+    'Xadrez',
+    'Natação'
+  ],
+  'Outro'[
+    'Outro
+  ],
+};
+
+function todasOpcoesPadrao() {
+  return Object.values(MODALIDADES_POSICOES).flat();
+}
+
+function gerarOpcoesPosicaoHtml(valorAtual = 'Vôlei · Levantador') {
+  const listaPadrao = todasOpcoesPadrao();
+  const isOutro = valorAtual && !listaPadrao.includes(valorAtual);
+
+  let html = '';
+  for (const [esporte, posicoes] of Object.entries(MODALIDADES_POSICOES)) {
+    html += `<optgroup label="${esporte}">`;
+    for (const pos of posicoes) {
+      const selected = (!isOutro && valorAtual === pos) ? 'selected' : '';
+      html += `<option value="${pos}" ${selected}>${pos}</option>`;
+    }
+    html += `</optgroup>`;
+  }
+
+  html += `<optgroup label="Outra Modalidade / Posição">`;
+  html += `<option value="__OUTRO__" ${isOutro ? 'selected' : ''}>Outro (especificar)</option>`;
+  html += `</optgroup>`;
+  return html;
+}
+
+window.verificarOutroPosicao = function(selectId, wrapId) {
+  const sel = document.getElementById(selectId);
+  const wrap = document.getElementById(wrapId);
+  if (!sel || !wrap) return;
+  wrap.style.display = sel.value === '__OUTRO__' ? 'block' : 'none';
+};
 
 const dadosIniciais = {
   usuarios: [
@@ -16,7 +100,7 @@ const dadosIniciais = {
       role: 'user',
       nome: 'Atleta Exemplo',
       curso: 'Técnico em Informática',
-      posicao: 'Levantador',
+      posicao: 'Vôlei · Levantador',
       desempenho: { Saque: 72, Recepção: 65, Ataque: 58, Bloqueio: 50, 'Trabalho em equipe': 88 },
       frequencia: [
         { treino: 'Fundamentos de saque', status: 'present', texto: 'Presente' },
@@ -27,17 +111,17 @@ const dadosIniciais = {
     }
   ],
   treinos: [
-    { id: 1, titulo: 'Fundamentos de saque', data: '15/12 · 14h', local: 'Quadra poliesportiva', categoria: 'Fundamentos', autor: 'Coordenação' },
-    { id: 2, titulo: 'Recepção e passe', data: '17/12 · 14h', local: 'Quadra poliesportiva', categoria: 'Técnica', autor: 'Coordenação' },
-    { id: 3, titulo: 'Jogo-treino', data: '19/12 · 15h', local: 'Ginásio', categoria: 'Jogo', autor: 'Coordenação' }
+    { id: 1, titulo: 'Fundamentos de saque', data: '15/12 · 14h', local: 'Quadra poliesportiva', categoria: 'Vôlei', autor: 'Coordenação' },
+    { id: 2, titulo: 'Finalização e passe rápido', data: '17/12 · 14h', local: 'Quadra poliesportiva', categoria: 'Futsal', autor: 'Coordenação' },
+    { id: 3, titulo: 'Treino coletivo integrado', data: '19/12 · 15h', local: 'Ginásio', categoria: 'Geral', autor: 'Coordenação' }
   ],
   avisos: [
     { id: 1, titulo: 'Inscrições abertas para o JEIF', texto: 'Procure a coordenação de esportes até sexta.', categoria: 'Competição' },
     { id: 2, titulo: 'Traga sua garrafa de água', texto: 'Hidratação é parte do treino!', categoria: 'Geral' }
   ],
   videoaulas: [
-    { id: 1, titulo: 'Saque por baixo', duracao: '6 min', categoria: 'Fundamentos', link: 'https://www.youtube.com/results?search_query=saque+por+baixo+volei' },
-    { id: 2, titulo: 'Manchete correta', duracao: '8 min', categoria: 'Técnica', link: 'https://www.youtube.com/results?search_query=manchete+volei' }
+    { id: 1, titulo: 'Saque por baixo no vôlei', duracao: '6 min', categoria: 'Vôlei', link: 'https://www.youtube.com/results?search_query=saque+por+baixo+volei' },
+    { id: 2, titulo: 'Controle de bola e passe no futsal', duracao: '8 min', categoria: 'Futsal', link: 'https://www.youtube.com/results?search_query=fundamentos+passe+futsal' }
   ]
 };
 
@@ -109,7 +193,7 @@ function seletorAtletaHtml() {
     <div class="card" style="margin-bottom:16px">
       <label class="field-label">Selecionar Aluno / Atleta</label>
       <select id="selectAtletaAdmin" style="margin-bottom:0">
-        ${atletas.map(a => `<option value="${a.user}" ${alvo && alvo.user === a.user ? 'selected' : ''}>${a.nome} (${a.user}) · ${a.curso || 'Sem curso'}</option>`).join('')}
+        ${atletas.map(a => `<option value="${a.user}" ${alvo && alvo.user === a.user ? 'selected' : ''}>${a.nome} (${a.user}) · ${a.posicao || 'Sem modalidade'}</option>`).join('')}
       </select>
     </div>`;
 }
@@ -128,7 +212,7 @@ const paginas = {
 
     return `
       <section class="hero">
-        <div class="eyebrow">${isAdmin() ? 'PAINEL DO PROFESSOR · COORDENAÇÃO' : 'OFICINA DE VÔLEI'}</div>
+        <div class="eyebrow">${isAdmin() ? 'PAINEL DO PROFESSOR · COORDENAÇÃO' : `${usuarioAtual.posicao ? usuarioAtual.posicao.toUpperCase() : 'ATLETA JEIF'}`}</div>
         <h1>${isAdmin() ? 'GESTÃO PARTIU JEIF' : `OLÁ, ${usuarioAtual.nome.split(' ')[0].toUpperCase()}!`}</h1>
         <p>${isAdmin()
           ? 'Gerencie treinos, publique avisos, adicione videoaulas e acompanhe a evolução dos alunos.'
@@ -158,10 +242,14 @@ const paginas = {
           <div class="form-row">
             <input type="text" id="tLocal" placeholder="Local (ex: Ginásio)" required>
             <select id="tCategoria">
-              <option value="Fundamentos">Fundamentos</option>
-              <option value="Técnica">Técnica</option>
-              <option value="Jogo">Jogo</option>
-              <option value="Físico">Físico</option>
+              <option value="Vôlei">Vôlei</option>
+              <option value="Futsal">Futsal</option>
+              <option value="Basquete">Basquete</option>
+              <option value="Handebol">Handebol</option>
+              <option value="Atletismo">Atletismo</option>
+              <option value="Tênis de Mesa">Tênis de Mesa</option>
+              <option value="Físico / Geral">Físico / Geral</option>
+              <option value="Outro">Outro</option>
             </select>
           </div>
           <button type="submit" class="btn-primary">${isAdmin() ? 'Publicar Treino' : 'Enviar Treino'}</button>
@@ -202,9 +290,13 @@ const paginas = {
           <div class="form-row">
             <input type="url" id="vLink" placeholder="Link do YouTube (https://...)" required>
             <select id="vCategoria">
-              <option value="Fundamentos">Fundamentos</option>
-              <option value="Técnica">Técnica</option>
-              <option value="Tática">Tática</option>
+              <option value="Vôlei">Vôlei</option>
+              <option value="Futsal">Futsal</option>
+              <option value="Basquete">Basquete</option>
+              <option value="Handebol">Handebol</option>
+              <option value="Atletismo">Atletismo</option>
+              <option value="Preparação Física">Preparação Física</option>
+              <option value="Outro">Outro</option>
             </select>
           </div>
           <button type="submit" class="btn-primary">Salvar Videoaula</button>
@@ -294,9 +386,12 @@ const paginas = {
       `);
     }
 
+    const listaPadrao = todasOpcoesPadrao();
+    const isOutro = usuarioAtual.posicao && !listaPadrao.includes(usuarioAtual.posicao);
+
     return card(`
       <h2>Meu Perfil de Atleta</h2>
-      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Edite seus dados pessoais, curso, posição ou senha.</p>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Edite seus dados pessoais, curso, modalidade/posição ou senha.</p>
       <form id="formPerfil">
         <label class="field-label">Nome Completo</label>
         <input type="text" id="pNome" value="${usuarioAtual.nome}" required>
@@ -307,12 +402,14 @@ const paginas = {
         <label class="field-label">Curso</label>
         <input type="text" id="pCurso" value="${usuarioAtual.curso || ''}" required>
 
-        <label class="field-label">Posição em Quadra</label>
-        <select id="pPosicao">
-          ${['Levantador', 'Ponteiro', 'Oposto', 'Central', 'Líbero'].map(pos =>
-            `<option value="${pos}" ${usuarioAtual.posicao === pos ? 'selected' : ''}>${pos}</option>`
-          ).join('')}
+        <label class="field-label">Modalidade / Posição em Quadra ou Campo</label>
+        <select id="pPosicao" onchange="verificarOutroPosicao('pPosicao', 'pPosicaoOutroWrap')">
+          ${gerarOpcoesPosicaoHtml(usuarioAtual.posicao)}
         </select>
+
+        <div id="pPosicaoOutroWrap" style="display:${isOutro ? 'block' : 'none'};">
+          <input type="text" id="pPosicaoOutro" value="${isOutro ? usuarioAtual.posicao : ''}" placeholder="Especifique sua modalidade ou posição">
+        </div>
 
         <label class="field-label">Nova Senha (deixe em branco para manter a atual)</label>
         <input type="password" id="pPass" placeholder="••••••••">
@@ -514,10 +611,18 @@ function conectarEventosPagina(pagina) {
           alert('Esta matrícula já está cadastrada em outra conta.');
           return;
         }
+
+        const selPos = document.getElementById('pPosicao').value;
+        const outroPos = document.getElementById('pPosicaoOutro').value.trim();
+        if (selPos === '__OUTRO__' && !outroPos) {
+          alert('Por favor, especifique sua modalidade ou posição.');
+          return;
+        }
+
         usuarioAtual.nome = document.getElementById('pNome').value.trim();
         usuarioAtual.user = novaMat;
         usuarioAtual.curso = document.getElementById('pCurso').value.trim();
-        usuarioAtual.posicao = document.getElementById('pPosicao').value;
+        usuarioAtual.posicao = selPos === '__OUTRO__' ? outroPos : selPos;
         const novaSenha = document.getElementById('pPass').value.trim();
         if (novaSenha) usuarioAtual.pass = novaSenha;
 
@@ -620,7 +725,16 @@ window.criarConta = function(e) {
     };
   } else {
     const curso = document.getElementById('cadCurso').value.trim() || 'Não informado';
-    const posicao = document.getElementById('cadPosicao').value;
+    const selPos = document.getElementById('cadPosicao').value;
+    const outroPos = document.getElementById('cadPosicaoOutro').value.trim();
+
+    if (selPos === '__OUTRO__' && !outroPos) {
+      erroEl.textContent = 'Por favor, especifique sua modalidade ou posição.';
+      erroEl.style.display = 'block';
+      return false;
+    }
+
+    const posicao = selPos === '__OUTRO__' ? outroPos : selPos;
     novoUsuario = {
       user,
       pass,
@@ -638,6 +752,8 @@ window.criarConta = function(e) {
   salvarDados();
   erroEl.style.display = 'none';
   document.getElementById('cadastroForm').reset();
+  document.getElementById('cadPosicao').innerHTML = gerarOpcoesPosicaoHtml();
+  verificarOutroPosicao('cadPosicao', 'cadPosicaoOutroWrap');
   alternarCamposCadastro();
   iniciarSessao(novoUsuario);
   return false;
@@ -654,6 +770,11 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
 document.querySelectorAll('#nav a[data-page]').forEach(a => a.addEventListener('click', () => abrir(a.dataset.page)));
 document.getElementById('openMenu').onclick = () => document.getElementById('sidebar').classList.add('open');
 document.getElementById('closeMenu').onclick = () => document.getElementById('sidebar').classList.remove('open');
+
+const cadPosSelect = document.getElementById('cadPosicao');
+if (cadPosSelect) {
+  cadPosSelect.innerHTML = gerarOpcoesPosicaoHtml();
+}
 
 if (usuarioAtual) {
   iniciarSessao(usuarioAtual);
