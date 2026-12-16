@@ -1,6 +1,31 @@
-const STORAGE_KEY = 'partiu_jeif_db_v2';
+const STORAGE_KEY = 'partiu_jeif_db_v3';
+const SESSION_KEY = 'partiu_jeif_session_v3';
 
 const dadosIniciais = {
+  usuarios: [
+    {
+      user: 'admin',
+      pass: 'admin123',
+      role: 'admin',
+      nome: 'Coordenação JEIF',
+      cargo: 'Professor / Coordenação de Esportes'
+    },
+    {
+      user: '2026001',
+      pass: '123',
+      role: 'user',
+      nome: 'Atleta Exemplo',
+      curso: 'Técnico em Informática',
+      posicao: 'Levantador',
+      desempenho: { Saque: 72, Recepção: 65, Ataque: 58, Bloqueio: 50, 'Trabalho em equipe': 88 },
+      frequencia: [
+        { treino: 'Fundamentos de saque', status: 'present', texto: 'Presente' },
+        { treino: 'Recepção e passe', status: 'late', texto: 'Atraso' },
+        { treino: 'Jogo-treino', status: 'absent', texto: 'Ausente' }
+      ],
+      assistidas: []
+    }
+  ],
   treinos: [
     { id: 1, titulo: 'Fundamentos de saque', data: '15/12 · 14h', local: 'Quadra poliesportiva', categoria: 'Fundamentos', autor: 'Coordenação' },
     { id: 2, titulo: 'Recepção e passe', data: '17/12 · 14h', local: 'Quadra poliesportiva', categoria: 'Técnica', autor: 'Coordenação' },
@@ -11,21 +36,9 @@ const dadosIniciais = {
     { id: 2, titulo: 'Traga sua garrafa de água', texto: 'Hidratação é parte do treino!', categoria: 'Geral' }
   ],
   videoaulas: [
-    { id: 1, titulo: 'Saque por baixo', duracao: '6 min', categoria: 'Fundamentos', link: 'https://www.youtube.com/results?search_query=saque+por+baixo+volei', assistida: false },
-    { id: 2, titulo: 'Manchete correta', duracao: '8 min', categoria: 'Técnica', link: 'https://www.youtube.com/results?search_query=manchete+volei', assistida: false }
-  ],
-  desempenho: { Saque: 72, Recepção: 65, Ataque: 58, Bloqueio: 50, 'Trabalho em equipe': 88 },
-  frequencia: [
-    { treino: 'Fundamentos de saque', status: 'present', texto: 'Presente' },
-    { treino: 'Recepção e passe', status: 'late', texto: 'Atraso' },
-    { treino: 'Jogo-treino', status: 'absent', texto: 'Ausente' }
-  ],
-  perfil: {
-    nome: 'Atleta Exemplo',
-    curso: 'Técnico em Informática',
-    posicao: 'Levantador',
-    matricula: '2026001'
-  }
+    { id: 1, titulo: 'Saque por baixo', duracao: '6 min', categoria: 'Fundamentos', link: 'https://www.youtube.com/results?search_query=saque+por+baixo+volei' },
+    { id: 2, titulo: 'Manchete correta', duracao: '8 min', categoria: 'Técnica', link: 'https://www.youtube.com/results?search_query=manchete+volei' }
+  ]
 };
 
 function clonar(obj) {
@@ -49,16 +62,16 @@ function salvarDados() {
   } catch (e) {}
 }
 
-const usuarios = [
-  { user: 'admin', pass: 'admin123', role: 'admin', nome: 'Coordenação JEIF' },
-  { user: '2026001', pass: '123', role: 'user', nome: 'Atleta Exemplo' }
-];
-
 let usuarioAtual = null;
 try {
-  const sessao = sessionStorage.getItem('partiu_jeif_session');
-  if (sessao) usuarioAtual = JSON.parse(sessao);
+  const sessao = sessionStorage.getItem(SESSION_KEY);
+  if (sessao) {
+    const parsed = JSON.parse(sessao);
+    usuarioAtual = dados.usuarios.find(u => u.user === parsed.user) || null;
+  }
 } catch (e) {}
+
+let atletaSelecionadoUser = null;
 
 const titulos = {
   geral: 'Visão geral',
@@ -74,27 +87,61 @@ const card = (html) => `<div class="card">${html}</div>`;
 const busca = (id) => `<input type="search" id="${id}" placeholder="Pesquisar…">`;
 const isAdmin = () => usuarioAtual && usuarioAtual.role === 'admin';
 
-function presenca() {
-  if (!dados.frequencia || !dados.frequencia.length) return 0;
-  const ok = dados.frequencia.filter(f => f.status !== 'absent').length;
-  return Math.round((ok / dados.frequencia.length) * 100);
+function obterAtletas() {
+  return dados.usuarios.filter(u => u.role === 'user');
+}
+
+function obterAtletaAlvo() {
+  if (!isAdmin()) return usuarioAtual;
+  const atletas = obterAtletas();
+  if (!atletas.length) return null;
+  const encontrado = atletas.find(a => a.user === atletaSelecionadoUser);
+  if (encontrado) return encontrado;
+  atletaSelecionadoUser = atletas[0].user;
+  return atletas[0];
+}
+
+function seletorAtletaHtml() {
+  const atletas = obterAtletas();
+  if (!atletas.length) return '';
+  const alvo = obterAtletaAlvo();
+  return `
+    <div class="card" style="margin-bottom:16px">
+      <label class="field-label">Selecionar Aluno / Atleta</label>
+      <select id="selectAtletaAdmin" style="margin-bottom:0">
+        ${atletas.map(a => `<option value="${a.user}" ${alvo && alvo.user === a.user ? 'selected' : ''}>${a.nome} (${a.user}) · ${a.curso || 'Sem curso'}</option>`).join('')}
+      </select>
+    </div>`;
+}
+
+function presenca(atleta) {
+  const target = atleta || obterAtletaAlvo();
+  if (!target || !target.frequencia || !target.frequencia.length) return 0;
+  const ok = target.frequencia.filter(f => f.status !== 'absent').length;
+  return Math.round((ok / target.frequencia.length) * 100);
 }
 
 const paginas = {
   geral: () => {
-    const assistidas = dados.videoaulas.filter(v => v.assistida).length;
+    const assistidasCount = !isAdmin() && usuarioAtual.assistidas ? usuarioAtual.assistidas.length : 0;
+    const totalAtletas = obterAtletas().length;
+
     return `
       <section class="hero">
-        <div class="eyebrow">${isAdmin() ? 'PAINEL ADMINISTRATIVO · COORDENAÇÃO' : 'OFICINA DE VÔLEI'}</div>
-        <h1>${isAdmin() ? 'GESTÃO PARTIU JEIF' : 'PARTIU JEIF!'}</h1>
+        <div class="eyebrow">${isAdmin() ? 'PAINEL DO PROFESSOR · COORDENAÇÃO' : 'OFICINA DE VÔLEI'}</div>
+        <h1>${isAdmin() ? 'GESTÃO PARTIU JEIF' : `OLÁ, ${usuarioAtual.nome.split(' ')[0].toUpperCase()}!`}</h1>
         <p>${isAdmin()
-          ? 'Gerencie treinos, publique avisos, adicione videoaulas e acompanhe a evolução dos atletas.'
+          ? 'Gerencie treinos, publique avisos, adicione videoaulas e acompanhe a evolução dos alunos.'
           : 'Acompanhe treinos, assista videoaulas, envie sugestões e veja sua evolução no Campus Alagoinhas.'}</p>
       </section>
       <div class="grid">
         ${card(`<div class="eyebrow">PRÓXIMO TREINO</div><h3>${dados.treinos[0]?.titulo || 'Nenhum treino'}</h3><p>${dados.treinos[0] ? `${dados.treinos[0].data} · ${dados.treinos[0].local}` : ''}</p>`)}
-        ${card(`<div class="eyebrow">FREQUÊNCIA DO ATLETA</div><div class="stat">${presenca()}%</div>`)}
-        ${card(`<div class="eyebrow">VIDEOAULAS ASSISTIDAS</div><div class="stat">${assistidas}/${dados.videoaulas.length}</div>`)}
+        ${isAdmin()
+          ? card(`<div class="eyebrow">ATLETAS CADASTRADOS</div><div class="stat">${totalAtletas}</div>`)
+          : card(`<div class="eyebrow">MINHA FREQUÊNCIA</div><div class="stat">${presenca(usuarioAtual)}%</div>`)}
+        ${isAdmin()
+          ? card(`<div class="eyebrow">VIDEOAULAS NO ACERVO</div><div class="stat">${dados.videoaulas.length}</div>`)
+          : card(`<div class="eyebrow">VIDEOAULAS ASSISTIDAS</div><div class="stat">${assistidasCount}/${dados.videoaulas.length}</div>`)}
         ${card(`<div class="eyebrow">ÚLTIMO AVISO</div><h3>${dados.avisos[0]?.titulo || 'Sem avisos'}</h3><p>${dados.avisos[0]?.texto || ''}</p>`)}
       </div>`;
   },
@@ -167,70 +214,109 @@ const paginas = {
   },
 
   desempenho: () => {
+    const alvo = obterAtletaAlvo();
+    if (!alvo) {
+      return card(`<h2>Desempenho</h2><p>Nenhum aluno/atleta cadastrado no sistema ainda.</p>`);
+    }
+
     if (isAdmin()) {
-      const inputs = Object.entries(dados.desempenho).map(([k, v]) => `
+      const inputs = Object.entries(alvo.desempenho).map(([k, v]) => `
         <div class="freq-row">
           <label for="skill_${k}"><strong>${k}</strong> (0 a 100)</label>
           <input type="number" id="skill_${k}" data-skill="${k}" min="0" max="100" value="${v}" style="width:90px;margin:0">
         </div>`).join('');
-      return card(`
-        <h2>Avaliação Técnica do Atleta (${dados.perfil.nome})</h2>
+      return seletorAtletaHtml() + card(`
+        <h2>Avaliação Técnica · ${alvo.nome}</h2>
         <form id="formDesempenho">
           ${inputs}
           <button type="submit" class="btn-primary" style="margin-top:14px">Salvar Notas</button>
         </form>
       `);
     }
+
     return card(`<h2>Minha Avaliação Técnica</h2>` +
-      Object.entries(dados.desempenho).map(([k, v]) =>
+      Object.entries(alvo.desempenho).map(([k, v]) =>
         `<div>${k} <b style="float:right">${v}%</b></div><div class="bar"><i style="width:${v}%"></i></div>`
       ).join('')
     );
   },
 
   frequencia: () => {
-    const resumo = `<div class="grid">${card(`<div class="eyebrow">PRESENÇA GERAL</div><div class="stat">${presenca()}%</div>`)}</div><br>`;
-    if (isAdmin()) {
-      const rows = dados.frequencia.map((f, idx) => `
-        <div class="freq-row">
-          <span>${f.treino}</span>
-          <select data-freq-idx="${idx}" class="freq-select">
-            <option value="present" ${f.status === 'present' ? 'selected' : ''}>Presente</option>
-            <option value="late" ${f.status === 'late' ? 'selected' : ''}>Atraso</option>
-            <option value="absent" ${f.status === 'absent' ? 'selected' : ''}>Ausente</option>
-          </select>
-        </div>`).join('');
-      return resumo + card(`<h2>Chamada · ${dados.perfil.nome}</h2>${rows}`);
+    const alvo = obterAtletaAlvo();
+    if (!alvo) {
+      return card(`<h2>Frequência</h2><p>Nenhum aluno/atleta cadastrado no sistema ainda.</p>`);
     }
+
+    const resumo = `<div class="grid">${card(`<div class="eyebrow">PRESENÇA DE ${alvo.nome.toUpperCase()}</div><div class="stat">${presenca(alvo)}%</div>`)}</div><br>`;
+
+    if (isAdmin()) {
+      const rows = alvo.frequencia.length
+        ? alvo.frequencia.map((f, idx) => `
+            <div class="freq-row">
+              <span>${f.treino}</span>
+              <select data-freq-idx="${idx}" class="freq-select">
+                <option value="present" ${f.status === 'present' ? 'selected' : ''}>Presente</option>
+                <option value="late" ${f.status === 'late' ? 'selected' : ''}>Atraso</option>
+                <option value="absent" ${f.status === 'absent' ? 'selected' : ''}>Ausente</option>
+              </select>
+            </div>`).join('')
+        : '<p>Nenhum treino registrado na chamada.</p>';
+      return seletorAtletaHtml() + resumo + card(`<h2>Chamada · ${alvo.nome}</h2>${rows}`);
+    }
+
     return resumo + card(`<h2>Histórico de Chamada</h2>` +
-      dados.frequencia.map(f => `<p>${f.treino} — <span class="${f.status}">${f.texto}</span></p>`).join('')
+      (alvo.frequencia.length
+        ? alvo.frequencia.map(f => `<p>${f.treino} — <span class="${f.status}">${f.texto}</span></p>`).join('')
+        : '<p>Nenhum registro de frequência ainda.</p>')
     );
   },
 
   perfil: () => {
     if (isAdmin()) {
       return card(`
-        <h2>Perfil Administrativo</h2>
-        <p><strong>Usuário:</strong> ${usuarioAtual.nome}</p>
-        <p><strong>Permissão:</strong> Administrador (Coordenação de Esportes)</p>
-        <p><strong>Campus:</strong> IF Baiano · Campus Alagoinhas</p>
-        <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
-        <button type="button" id="resetDemoBtn" class="btn-danger">Restaurar Dados Originais da Demo</button>
+        <h2>Meu Perfil (Professor / Administrador)</h2>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Atualize suas informações de acesso e identificação.</p>
+        <form id="formPerfilAdmin">
+          <label class="field-label">Nome Completo</label>
+          <input type="text" id="admNome" value="${usuarioAtual.nome}" required>
+
+          <label class="field-label">Usuário de Acesso</label>
+          <input type="text" id="admUser" value="${usuarioAtual.user}" required>
+
+          <label class="field-label">Cargo / Função</label>
+          <input type="text" id="admCargo" value="${usuarioAtual.cargo || 'Professor / Coordenação de Esportes'}" required>
+
+          <label class="field-label">Nova Senha (deixe em branco para manter a atual)</label>
+          <input type="password" id="admPass" placeholder="••••••••">
+
+          <button type="submit" class="btn-primary">Salvar Alterações</button>
+        </form>
       `);
     }
+
     return card(`
       <h2>Meu Perfil de Atleta</h2>
-      <p><strong>Nome:</strong> ${dados.perfil.nome}</p>
-      <p><strong>Matrícula:</strong> ${dados.perfil.matricula}</p>
-      <form id="formPerfil" style="margin-top:14px">
-        <label>Curso</label>
-        <input type="text" id="pCurso" value="${dados.perfil.curso}" required>
-        <label>Posição em Quadra</label>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Edite seus dados pessoais, curso, posição ou senha.</p>
+      <form id="formPerfil">
+        <label class="field-label">Nome Completo</label>
+        <input type="text" id="pNome" value="${usuarioAtual.nome}" required>
+
+        <label class="field-label">Matrícula</label>
+        <input type="text" id="pMatricula" value="${usuarioAtual.user}" required>
+
+        <label class="field-label">Curso</label>
+        <input type="text" id="pCurso" value="${usuarioAtual.curso || ''}" required>
+
+        <label class="field-label">Posição em Quadra</label>
         <select id="pPosicao">
           ${['Levantador', 'Ponteiro', 'Oposto', 'Central', 'Líbero'].map(pos =>
-            `<option value="${pos}" ${dados.perfil.posicao === pos ? 'selected' : ''}>${pos}</option>`
+            `<option value="${pos}" ${usuarioAtual.posicao === pos ? 'selected' : ''}>${pos}</option>`
           ).join('')}
         </select>
+
+        <label class="field-label">Nova Senha (deixe em branco para manter a atual)</label>
+        <input type="password" id="pPass" placeholder="••••••••">
+
         <button type="submit" class="btn-primary">Atualizar Meu Perfil</button>
       </form>
     `);
@@ -253,17 +339,20 @@ const listas = {
     ${isAdmin() ? `<button type="button" class="btn-danger" onclick="removerItem('avisos', ${a.id})">Excluir</button>` : ''}
   `),
 
-  videoaulas: v => card(`
-    <span class="tag">${v.categoria}</span>
-    ${v.assistida ? `<span class="tag tag-ok">✓ Assistida</span>` : ''}
-    <h3>${v.titulo}</h3>
-    <p>Duração: ${v.duracao}</p>
-    <div class="card-actions">
-      <a href="${v.link}" target="_blank" rel="noopener" class="btn-sm" onclick="marcarAssistida(${v.id}, true)">Assistir ▶</a>
-      <button type="button" class="btn-sm btn-outline" onclick="alternarAssistida(${v.id})">${v.assistida ? 'Desmarcar' : 'Marcar vista'}</button>
-      ${isAdmin() ? `<button type="button" class="btn-danger" onclick="removerItem('videoaulas', ${v.id})">Excluir</button>` : ''}
-    </div>
-  `)
+  videoaulas: v => {
+    const assistida = !isAdmin() && Array.isArray(usuarioAtual.assistidas) && usuarioAtual.assistidas.includes(v.id);
+    return card(`
+      <span class="tag">${v.categoria}</span>
+      ${assistida ? `<span class="tag tag-ok">✓ Assistida</span>` : ''}
+      <h3>${v.titulo}</h3>
+      <p>Duração: ${v.duracao}</p>
+      <div class="card-actions">
+        <a href="${v.link}" target="_blank" rel="noopener" class="btn-sm" onclick="marcarAssistida(${v.id}, true)">Assistir ▶</a>
+        ${!isAdmin() ? `<button type="button" class="btn-sm btn-outline" onclick="alternarAssistida(${v.id})">${assistida ? 'Desmarcar' : 'Marcar vista'}</button>` : ''}
+        ${isAdmin() ? `<button type="button" class="btn-danger" onclick="removerItem('videoaulas', ${v.id})">Excluir</button>` : ''}
+      </div>
+    `);
+  }
 };
 
 window.removerItem = (tipo, id) => {
@@ -273,21 +362,26 @@ window.removerItem = (tipo, id) => {
 };
 
 window.marcarAssistida = (id, status) => {
-  const video = dados.videoaulas.find(v => v.id === id);
-  if (video) {
-    video.assistida = status;
-    salvarDados();
-    renderLista('videoaulas', document.getElementById('q')?.value || '');
+  if (isAdmin()) return;
+  if (!Array.isArray(usuarioAtual.assistidas)) usuarioAtual.assistidas = [];
+  if (status && !usuarioAtual.assistidas.includes(id)) {
+    usuarioAtual.assistidas.push(id);
   }
+  salvarDados();
+  renderLista('videoaulas', document.getElementById('q')?.value || '');
 };
 
 window.alternarAssistida = (id) => {
-  const video = dados.videoaulas.find(v => v.id === id);
-  if (video) {
-    video.assistida = !video.assistida;
-    salvarDados();
-    renderLista('videoaulas', document.getElementById('q')?.value || '');
+  if (isAdmin()) return;
+  if (!Array.isArray(usuarioAtual.assistidas)) usuarioAtual.assistidas = [];
+  const idx = usuarioAtual.assistidas.indexOf(id);
+  if (idx >= 0) {
+    usuarioAtual.assistidas.splice(idx, 1);
+  } else {
+    usuarioAtual.assistidas.push(id);
   }
+  salvarDados();
+  renderLista('videoaulas', document.getElementById('q')?.value || '');
 };
 
 function renderLista(pagina, termo = '') {
@@ -298,6 +392,14 @@ function renderLista(pagina, termo = '') {
 }
 
 function conectarEventosPagina(pagina) {
+  const selAtleta = document.getElementById('selectAtletaAdmin');
+  if (selAtleta) {
+    selAtleta.addEventListener('change', e => {
+      atletaSelecionadoUser = e.target.value;
+      abrir(pagina);
+    });
+  }
+
   if (pagina === 'treinos') {
     document.getElementById('formTreino').addEventListener('submit', e => {
       e.preventDefault();
@@ -307,11 +409,13 @@ function conectarEventosPagina(pagina) {
         data: document.getElementById('tData').value.trim(),
         local: document.getElementById('tLocal').value.trim(),
         categoria: document.getElementById('tCategoria').value,
-        autor: isAdmin() ? 'Coordenação' : dados.perfil.nome
+        autor: usuarioAtual.nome
       };
       dados.treinos.unshift(novo);
       if (isAdmin()) {
-        dados.frequencia.unshift({ treino: novo.titulo, status: 'present', texto: 'Presente' });
+        obterAtletas().forEach(atleta => {
+          atleta.frequencia.unshift({ treino: novo.titulo, status: 'present', texto: 'Presente' });
+        });
       }
       salvarDados();
       e.target.reset();
@@ -342,8 +446,7 @@ function conectarEventosPagina(pagina) {
         titulo: document.getElementById('vTitulo').value.trim(),
         duracao: document.getElementById('vDuracao').value.trim(),
         link: document.getElementById('vLink').value.trim(),
-        categoria: document.getElementById('vCategoria').value,
-        assistida: false
+        categoria: document.getElementById('vCategoria').value
       });
       salvarDados();
       e.target.reset();
@@ -352,24 +455,29 @@ function conectarEventosPagina(pagina) {
   }
 
   if (pagina === 'desempenho' && isAdmin()) {
-    document.getElementById('formDesempenho').addEventListener('submit', e => {
-      e.preventDefault();
-      document.querySelectorAll('[data-skill]').forEach(inp => {
-        const val = Math.max(0, Math.min(100, Number(inp.value) || 0));
-        dados.desempenho[inp.dataset.skill] = val;
+    const form = document.getElementById('formDesempenho');
+    if (form) {
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const alvo = obterAtletaAlvo();
+        document.querySelectorAll('[data-skill]').forEach(inp => {
+          const val = Math.max(0, Math.min(100, Number(inp.value) || 0));
+          alvo.desempenho[inp.dataset.skill] = val;
+        });
+        salvarDados();
+        alert(`Notas de ${alvo.nome} atualizadas com sucesso!`);
       });
-      salvarDados();
-      alert('Notas de desempenho atualizadas!');
-    });
+    }
   }
 
   if (pagina === 'frequencia' && isAdmin()) {
     const mapaTexto = { present: 'Presente', late: 'Atraso', absent: 'Ausente' };
+    const alvo = obterAtletaAlvo();
     document.querySelectorAll('.freq-select').forEach(sel => {
       sel.addEventListener('change', e => {
         const idx = Number(e.target.dataset.freqIdx);
-        dados.frequencia[idx].status = e.target.value;
-        dados.frequencia[idx].texto = mapaTexto[e.target.value];
+        alvo.frequencia[idx].status = e.target.value;
+        alvo.frequencia[idx].texto = mapaTexto[e.target.value];
         salvarDados();
         abrir('frequencia');
       });
@@ -378,19 +486,45 @@ function conectarEventosPagina(pagina) {
 
   if (pagina === 'perfil') {
     if (isAdmin()) {
-      document.getElementById('resetDemoBtn').addEventListener('click', () => {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-        dados = clonar(dadosIniciais);
-        alert('Dados restaurados para o padrão inicial!');
-        abrir('geral');
+      document.getElementById('formPerfilAdmin').addEventListener('submit', e => {
+        e.preventDefault();
+        const novoUser = document.getElementById('admUser').value.trim();
+        const conflito = dados.usuarios.some(u => u !== usuarioAtual && u.user === novoUser);
+        if (conflito) {
+          alert('Este nome de usuário já está em uso por outra conta.');
+          return;
+        }
+        usuarioAtual.nome = document.getElementById('admNome').value.trim();
+        usuarioAtual.user = novoUser;
+        usuarioAtual.cargo = document.getElementById('admCargo').value.trim();
+        const novaSenha = document.getElementById('admPass').value.trim();
+        if (novaSenha) usuarioAtual.pass = novaSenha;
+
+        salvarDados();
+        atualizarTopoSessao();
+        alert('Perfil administrativo atualizado com sucesso!');
+        abrir('perfil');
       });
     } else {
       document.getElementById('formPerfil').addEventListener('submit', e => {
         e.preventDefault();
-        dados.perfil.curso = document.getElementById('pCurso').value.trim();
-        dados.perfil.posicao = document.getElementById('pPosicao').value;
+        const novaMat = document.getElementById('pMatricula').value.trim();
+        const conflito = dados.usuarios.some(u => u !== usuarioAtual && u.user === novaMat);
+        if (conflito) {
+          alert('Esta matrícula já está cadastrada em outra conta.');
+          return;
+        }
+        usuarioAtual.nome = document.getElementById('pNome').value.trim();
+        usuarioAtual.user = novaMat;
+        usuarioAtual.curso = document.getElementById('pCurso').value.trim();
+        usuarioAtual.posicao = document.getElementById('pPosicao').value;
+        const novaSenha = document.getElementById('pPass').value.trim();
+        if (novaSenha) usuarioAtual.pass = novaSenha;
+
         salvarDados();
-        alert('Perfil atualizado com sucesso!');
+        atualizarTopoSessao();
+        alert('Seu perfil foi atualizado com sucesso!');
+        abrir('perfil');
       });
     }
   }
@@ -409,26 +543,47 @@ function abrir(pagina) {
   document.getElementById('sidebar').classList.remove('open');
 }
 
+function atualizarTopoSessao() {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ user: usuarioAtual.user }));
+  } catch (e) {}
+  document.getElementById('roleBadge').textContent = isAdmin() ? 'ÁREA DO PROFESSOR' : 'ÁREA DO ATLETA';
+  document.getElementById('roleCrumb').textContent = isAdmin() ? 'Professor / Admin' : 'Área do atleta';
+  document.getElementById('userTopInfo').textContent = `${usuarioAtual.nome} · Campus Alagoinhas`;
+}
+
 function iniciarSessao(userObj) {
   usuarioAtual = userObj;
-  try {
-    sessionStorage.setItem('partiu_jeif_session', JSON.stringify(userObj));
-  } catch (e) {}
-
-  document.getElementById('roleBadge').textContent = isAdmin() ? 'ÁREA DO ADMIN' : 'ÁREA DO ATLETA';
-  document.getElementById('roleCrumb').textContent = isAdmin() ? 'Administração' : 'Área do atleta';
-  document.getElementById('userTopInfo').textContent = `${userObj.nome} · Campus Alagoinhas`;
-
+  atualizarTopoSessao();
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('appContainer').style.display = 'flex';
   abrir('geral');
 }
 
+/* FUNÇÕES DA TELA DE LOGIN / CADASTRO */
+window.alternarAbaAuth = function(aba) {
+  const isLogin = aba === 'login';
+  document.getElementById('tabLogin').classList.toggle('active', isLogin);
+  document.getElementById('tabCadastro').classList.toggle('active', !isLogin);
+  document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+  document.getElementById('cadastroForm').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('loginErro').style.display = 'none';
+  document.getElementById('cadErro').style.display = 'none';
+};
+
+window.alternarCamposCadastro = function() {
+  const role = document.getElementById('cadRole').value;
+  const isAtleta = role === 'user';
+  document.getElementById('camposAtletaCad').style.display = isAtleta ? 'block' : 'none';
+  document.getElementById('lblCadUser').textContent = isAtleta ? 'Matrícula' : 'Usuário ou SIAPE';
+  document.getElementById('cadUser').placeholder = isAtleta ? 'Ex: 2026002' : 'Ex: prof.carlos';
+};
+
 window.fazerLogin = function(e) {
   if (e) e.preventDefault();
   const u = document.getElementById('loginUser').value.trim();
   const p = document.getElementById('loginPass').value.trim();
-  const encontrado = usuarios.find(acc => acc.user === u && acc.pass === p);
+  const encontrado = dados.usuarios.find(acc => acc.user === u && acc.pass === p);
 
   if (encontrado) {
     document.getElementById('loginErro').style.display = 'none';
@@ -440,11 +595,60 @@ window.fazerLogin = function(e) {
   return false;
 };
 
+window.criarConta = function(e) {
+  if (e) e.preventDefault();
+  const role = document.getElementById('cadRole').value;
+  const nome = document.getElementById('cadNome').value.trim();
+  const user = document.getElementById('cadUser').value.trim();
+  const pass = document.getElementById('cadPass').value.trim();
+  const erroEl = document.getElementById('cadErro');
+
+  if (dados.usuarios.some(acc => acc.user.toLowerCase() === user.toLowerCase())) {
+    erroEl.textContent = 'Esta matrícula ou usuário já está cadastrado.';
+    erroEl.style.display = 'block';
+    return false;
+  }
+
+  let novoUsuario;
+  if (role === 'admin') {
+    novoUsuario = {
+      user,
+      pass,
+      role: 'admin',
+      nome,
+      cargo: 'Professor / Coordenação de Esportes'
+    };
+  } else {
+    const curso = document.getElementById('cadCurso').value.trim() || 'Não informado';
+    const posicao = document.getElementById('cadPosicao').value;
+    novoUsuario = {
+      user,
+      pass,
+      role: 'user',
+      nome,
+      curso,
+      posicao,
+      desempenho: { Saque: 50, Recepção: 50, Ataque: 50, Bloqueio: 50, 'Trabalho em equipe': 70 },
+      frequencia: dados.treinos.map(t => ({ treino: t.titulo, status: 'present', texto: 'Presente' })),
+      assistidas: []
+    };
+  }
+
+  dados.usuarios.push(novoUsuario);
+  salvarDados();
+  erroEl.style.display = 'none';
+  document.getElementById('cadastroForm').reset();
+  alternarCamposCadastro();
+  iniciarSessao(novoUsuario);
+  return false;
+};
+
 document.getElementById('logoutBtn').addEventListener('click', () => {
   usuarioAtual = null;
-  try { sessionStorage.removeItem('partiu_jeif_session'); } catch (e) {}
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
   document.getElementById('appContainer').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
+  alternarAbaAuth('login');
 });
 
 document.querySelectorAll('#nav a[data-page]').forEach(a => a.addEventListener('click', () => abrir(a.dataset.page)));
