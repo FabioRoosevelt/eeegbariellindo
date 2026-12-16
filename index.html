@@ -12,7 +12,7 @@
   <div id="loginScreen" class="login-wrap">
     <div class="card login-card">
       <div class="eyebrow">IF BAIANO · CAMPUS ALAGOINHAS</div>
-      <h1>🏐 PARTIU JEIF</h1>
+      <h1>🏅 PARTIU JEIF</h1>
 
       <!-- ABAS ENTRAR / CRIAR CONTA -->
       <div class="auth-tabs">
@@ -49,14 +49,11 @@
           <label class="field-label">Curso</label>
           <input type="text" id="cadCurso" placeholder="Ex: Técnico em Informática">
 
-          <label class="field-label">Posição em Quadra</label>
-          <select id="cadPosicao">
-            <option value="Levantador">Levantador</option>
-            <option value="Ponteiro">Ponteiro</option>
-            <option value="Oposto">Oposto</option>
-            <option value="Central">Central</option>
-            <option value="Líbero">Líbero</option>
-          </select>
+          <label class="field-label">Modalidade / Posição em Quadra ou Campo</label>
+          <select id="cadPosicao" onchange="verificarOutroPosicao('cadPosicao', 'cadPosicaoOutroWrap')"></select>
+          <div id="cadPosicaoOutroWrap" style="display:none;">
+            <input type="text" id="cadPosicaoOutro" placeholder="Especifique sua modalidade ou posição">
+          </div>
         </div>
 
         <label class="field-label">Senha</label>
@@ -72,7 +69,7 @@
   <div class="app" id="appContainer" style="display:none">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <span class="symbol">🏐</span>
+        <span class="symbol">🏅</span>
         <div>
           PARTIU JEIF
           <small>IF BAIANO · ALAGOINHAS</small>
