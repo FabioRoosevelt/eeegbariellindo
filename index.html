@@ -8,25 +8,64 @@
 </head>
 <body>
 
-  <!-- TELA DE LOGIN -->
+  <!-- TELA DE AUTENTICAÇÃO (LOGIN E CADASTRO) -->
   <div id="loginScreen" class="login-wrap">
-    <form id="loginForm" class="card login-card" onsubmit="return fazerLogin(event)">
+    <div class="card login-card">
       <div class="eyebrow">IF BAIANO · CAMPUS ALAGOINHAS</div>
       <h1>🏐 PARTIU JEIF</h1>
-      <p>Entre com suas credenciais para acessar o sistema.</p>
 
-      <input type="text" id="loginUser" placeholder="Matrícula ou usuário" required>
-      <input type="password" id="loginPass" placeholder="Senha" required>
-      <button type="submit" id="btnEntrar" class="btn-primary">Entrar</button>
-
-      <p id="loginErro" class="absent" style="display:none; margin-top:10px;">Usuário ou senha inválidos.</p>
-
-      <div class="demo-box">
-        <strong>Contas de demonstração:</strong><br>
-        <span><b>Admin:</b> usuário <code>admin</code> · senha <code>admin123</code></span><br>
-        <span><b>Atleta:</b> matrícula <code>2026001</code> · senha <code>123</code></span>
+      <!-- ABAS ENTRAR / CRIAR CONTA -->
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="auth-tab active" onclick="alternarAbaAuth('login')">Entrar</button>
+        <button type="button" id="tabCadastro" class="auth-tab" onclick="alternarAbaAuth('cadastro')">Criar Conta</button>
       </div>
-    </form>
+
+      <!-- FORMULÁRIO DE LOGIN -->
+      <form id="loginForm" onsubmit="return fazerLogin(event)">
+        <p>Entre com suas credenciais para acessar o sistema.</p>
+        <input type="text" id="loginUser" placeholder="Matrícula ou usuário" required>
+        <input type="password" id="loginPass" placeholder="Senha" required>
+        <button type="submit" class="btn-primary">Entrar</button>
+        <p id="loginErro" class="absent" style="display:none; margin-top:10px;">Usuário ou senha inválidos.</p>
+      </form>
+
+      <!-- FORMULÁRIO DE CADASTRO -->
+      <form id="cadastroForm" style="display:none; text-align:left;" onsubmit="return criarConta(event)">
+        <p style="text-align:center;">Preencha os dados para criar seu acesso.</p>
+
+        <label class="field-label">Tipo de Perfil</label>
+        <select id="cadRole" onchange="alternarCamposCadastro()">
+          <option value="user">Aluno / Atleta</option>
+          <option value="admin">Professor / Administrador</option>
+        </select>
+
+        <label class="field-label">Nome Completo</label>
+        <input type="text" id="cadNome" placeholder="Ex: João Silva" required>
+
+        <label class="field-label" id="lblCadUser">Matrícula</label>
+        <input type="text" id="cadUser" placeholder="Ex: 2026002" required>
+
+        <div id="camposAtletaCad">
+          <label class="field-label">Curso</label>
+          <input type="text" id="cadCurso" placeholder="Ex: Técnico em Informática">
+
+          <label class="field-label">Posição em Quadra</label>
+          <select id="cadPosicao">
+            <option value="Levantador">Levantador</option>
+            <option value="Ponteiro">Ponteiro</option>
+            <option value="Oposto">Oposto</option>
+            <option value="Central">Central</option>
+            <option value="Líbero">Líbero</option>
+          </select>
+        </div>
+
+        <label class="field-label">Senha</label>
+        <input type="password" id="cadPass" placeholder="Crie uma senha" required>
+
+        <button type="submit" class="btn-primary">Criar Conta e Entrar</button>
+        <p id="cadErro" class="absent" style="display:none; margin-top:10px; text-align:center;"></p>
+      </form>
+    </div>
   </div>
 
   <!-- APLICAÇÃO PRINCIPAL -->
